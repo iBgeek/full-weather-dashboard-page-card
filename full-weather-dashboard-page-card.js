@@ -1311,6 +1311,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       this._renderForecasts(this._collect());
     } finally {
       this._fetching = false;
+      if (this._rendered) this._renderForecasts(this._collect());
     }
   }
 
