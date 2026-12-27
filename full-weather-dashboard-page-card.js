@@ -120,6 +120,9 @@ function condIcon(cond, size, uid) {
       '<line x1="5" y1="27" x2="27" y2="27" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>' +
       '<line x1="9" y1="32" x2="31" y2="32" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>');
   }
+  if (!c || c === 'unknown' || c === 'unavailable') {
+    return wrap('<circle cx="18" cy="18" r="11" fill="none" stroke="#94a3b8" stroke-width="1.8"/><text x="18" y="23" text-anchor="middle" fill="#94a3b8" font-size="15" font-weight="800">?</text>');
+  }
   return wrap(sun(18, 18, 7));
 }
 
@@ -1985,7 +1988,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     if (future.length) hrows = future;
     hrows = hrows.slice(0, 24);
     if (!hrows.length) {
-      const msg = d.demo || d.hasWeather ? 'Loading 24-hour forecast…' : 'Select a weather entity to load the forecast.';
+      const msg = !d.hasWeather && !d.demo ? 'Select a weather entity to load the forecast.' : (d.demo || this._fetching || this._fetchedFor !== this._config.weather_entity ? 'Loading 24-hour forecast…' : 'No hourly forecast available');
       p24.innerHTML = '<div class="hr-head"><span class="hr-title">24-Hour Temperature &amp; Rain</span></div><div class="fc-empty">' + msg + '</div>';
       this._hourlyRows = null;
       return;
@@ -2020,7 +2023,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
   _renderOutlook(pOut, d) {
     const days = (d.daily || []).slice(0, this._config.outlook_days);
     if (!days.length) {
-      const msg = d.demo || d.hasWeather ? 'Loading forecast…' : 'Select a weather entity to load the forecast.';
+      const msg = !d.hasWeather && !d.demo ? 'Select a weather entity to load the forecast.' : (d.demo || this._fetching || this._fetchedFor !== this._config.weather_entity ? 'Loading forecast…' : 'No daily forecast available');
       pOut.innerHTML = '<div class="p-head"><span class="p-title">Extended Outlook</span></div><div class="fc-empty">' + msg + '</div>';
       return;
     }
@@ -2033,8 +2036,9 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     days.forEach((x, i) => {
       const amt = this._fcRain(x && x.precipitation, d);
       if (amt !== null && amt > 0 && (!oWet || amt > oWet.amt)) {
-        const dt = new Date(x.datetime);
-        oWet = { amt, name: i === 0 ? 'Today' : dt.toLocaleDateString(undefined, { weekday: 'short' }) };
+        const dt = new Date(x && x.datetime);
+        const wetName = i === 0 ? 'Today' : (!Number.isNaN(dt.getTime()) ? dt.toLocaleDateString(undefined, { weekday: 'short' }) : '—');
+        oWet = { amt, name: wetName };
       }
     });
     if (oWet) oParts.push('Wettest ' + oWet.name + ' ' + oWet.amt.toFixed(d.rainDec) + rainUnitTxt);
