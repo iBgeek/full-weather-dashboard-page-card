@@ -680,6 +680,7 @@ const U = {
     if (/kpa/.test(s)) return v * 0.295299830714;
     if (/psi/.test(s)) return v * 2.036021;
     if (/mmhg/.test(s)) return v * 0.0393700787;
+    if (s === 'pa' || s === 'pascal' || s === 'pascals') return v * 0.000295299830714;
     return v;
   },
   rainToIn: (v, u) => {
