@@ -1307,6 +1307,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       const ok = this._forecasts.hourly.length && this._forecasts.daily.length;
       this._lastFetch = ok ? Date.now() : Date.now() - 540000;
       this._lastSig = this._signature();
+      this._fetching = false;
       this._renderForecasts(this._collect());
     } finally {
       this._fetching = false;
