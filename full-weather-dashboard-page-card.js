@@ -1313,6 +1313,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     } finally {
       this._fetching = false;
       if (this._rendered) this._renderForecasts(this._collect());
+      if (this._config.weather_entity && this._config.weather_entity !== eid) this._maybeFetch();
     }
   }
 
