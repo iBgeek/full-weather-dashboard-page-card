@@ -897,7 +897,6 @@ const STYLE = `
   .chip.home-btn:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
   .dot.green { background: #10b981; box-shadow: 0 0 8px #10b981; }
-  .dot.gray { background: #64748b; }
 
   .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-height: 0; }
   .m-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1288,13 +1287,13 @@ class FullWeatherDashboardPageCard extends HTMLElement {
         try {
           const r = await hass.callApi('POST', 'services/weather/get_forecasts?return_response', { entity_id: eid, type: 'hourly' });
           h = readList(r) || h;
-        } catch (e) { h = h; }
+        } catch (e) {}
       }
       if ((!d || !d.length) && typeof hass.callApi === 'function') {
         try {
           const r = await hass.callApi('POST', 'services/weather/get_forecasts?return_response', { entity_id: eid, type: 'daily' });
           d = readList(r) || d;
-        } catch (e) { d = d; }
+        } catch (e) {}
       }
       const attrFc = this._wAttr('forecast');
       if ((!h || !h.length) && Array.isArray(attrFc) && attrFc.length && attrFc[0] && attrFc[0].templow === undefined) h = attrFc;
@@ -1350,7 +1349,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       '<style>' + STYLE + '</style>' +
       '<div class="wrap" id="wrap">' +
         (s.hero ? '<div class="panel hero" id="p-hero"></div>' : '') +
-        (n4 ? '<div class="row4 n' + n4 + (n4 < 4 ? ' sub' + panels4.map((p) => '-' + p[1]).join('') : '') + '" id="row4">' + row4 + '</div>' : '') +
+        (n4 ? '<div class="row4 n' + n4 + '" id="row4">' + row4 + '</div>' : '') +
         (n2 ? '<div class="row2" id="row2"' + (n2 === 1 ? ' style="grid-template-columns:minmax(0, 1fr)"' : '') + '>' + row2 + '</div>' : '') +
         (s.records ? '<div class="row-rec" id="p-records"></div>' : '') +
       '</div>';
