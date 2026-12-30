@@ -12,7 +12,7 @@ All screenshots use demo data.
 
 ### Metric units with optional hero chips and Home button
 
-![Metric weather dashboard with optional hero chips and Home button](docs/images/view-metric.png)
+The dashboard can display metric units, optional hero chips, and a Home navigation button. See the metric YAML example under Configuration.
 
 ### Weather entity only
 
@@ -20,7 +20,7 @@ All screenshots use demo data.
 
 ### Selected panels
 
-![Weather dashboard with selected panels](docs/images/view-selected.png)
+Use the section toggles listed under Configuration to show or hide individual panels.
 
 ### Narrow and mobile layout
 
@@ -30,7 +30,7 @@ All screenshots use demo data.
 
 ![Full Weather Dashboard Page Card visual editor](docs/images/view-editor.png)
 
-![Full Weather Dashboard Page Card forecast and records settings](docs/images/view-editor-sections.png)
+The visual editor also has settings for the forecast and yearly records.
 
 ### Card picker preview
 
