@@ -25,9 +25,9 @@ All screenshots use demo data.
 
 ## Installation
 
-### Marketplace
+### Marketplace (recommended)
 
-Once **Full Weather Dashboard Page Card** is available in the Marketplace, you can install it by searching for it:
+**Full Weather Dashboard Page Card** is available in the Home Assistant Marketplace:
 
 1. Open **Settings > Marketplace** (HACS).
 2. Search for **Full Weather Dashboard Page Card**.
@@ -35,9 +35,7 @@ Once **Full Weather Dashboard Page Card** is available in the Marketplace, you c
 4. Reload your browser.
 5. Create a dashboard view with **View type: Panel (1 card)** and add **Full Weather Dashboard Page Card**.
 
-Until then, use the custom repository steps below.
-
-### Manual: add as a custom repository
+### Manual: add as a custom repository (fallback)
 
 1. Open the Marketplace (**Settings > Marketplace**) or **HACS**.
 2. Open the top-right menu and choose **Custom repositories**.
