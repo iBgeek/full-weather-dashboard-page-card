@@ -10,13 +10,35 @@ All screenshots use demo data.
 
 ![Full Weather Dashboard Page Card 1080p layout](docs/images/view-full.png)
 
+### Metric units with optional hero chips and Home button
+
+![Metric weather dashboard with optional hero chips and Home button](docs/images/view-metric.png)
+
+### Weather entity only
+
+![Weather dashboard configured with only a weather entity](docs/images/view-weather-only.png)
+
+### Selected panels
+
+![Weather dashboard with selected panels](docs/images/view-selected.png)
+
+### Narrow and mobile layout
+
+<img src="docs/images/view-mobile.png" alt="Weather dashboard on a narrow mobile screen" width="430">
+
 ### Visual editor
 
 ![Full Weather Dashboard Page Card visual editor](docs/images/view-editor.png)
 
+![Full Weather Dashboard Page Card forecast and records settings](docs/images/view-editor-sections.png)
+
+### Card picker preview
+
+<img src="docs/images/view-picker.png" alt="Full Weather Dashboard Page Card picker preview" width="700">
+
 ## Features
 
-- **Hero bar:** Current icon, temperature, condition, feels-like, location name, quick chips (wind, rain, UV, battery, signal), and optional Home navigation button
+- **Hero bar:** Current icon, temperature, condition, optional location name, and station status chips (last update, battery, signal), with optional wind, rain, UV, and feels-like details and an optional Home navigation button
 - **Top 4 station panels:** Thermal & Comfort (with comfort badge, air temp & humidity gauges, dew point / heat index / wind chill bars), Wind (live + average rose, Beaufort pill, speed bars), Precipitation (rate, Today/Yesterday, Month & YTD comparisons), and Atmosphere, Sky & Solar (pressure gauge, UV, solar, illuminance, visibility, cloud base, freeze level, moon phase)
 - **Middle row:** 24-Hour Temperature & Rain chart alongside an 8-day Extended Outlook with highlighted Today row and overview pill
 - **Bottom row:** Yearly Records summary bar
@@ -61,6 +83,7 @@ type: module
 | --- | --- | --- |
 | `location_name` | none | Optional station or location name shown in the hero header. |
 | `unit_system` | `auto` | `auto`, `imperial`, or `metric`. |
+| `show_hero_summary_chips` | `false` | Also shows wind, rain, UV (or humidity), and feels-like temperature in the hero header. The wind, rain, and UV chips also require `show_hero_chips`. |
 | `outlook_days` | `8` | Number of days in the Extended Outlook (`3` to `8`). |
 | `show_home_button` | `false` | Shows a navigation button in the hero header. |
 | `home_button_label` | `Home` | Label for the optional Home button. |
@@ -74,16 +97,38 @@ All weather and station sensor entities are configurable via the visual editor o
 
 ```yaml
 type: custom:full-weather-dashboard-page-card
-location_name: Harbor Station
-weather_entity: weather.harbor_station
-temperature_entity: sensor.harbor_temperature
-humidity_entity: sensor.harbor_humidity
-wind_speed_entity: sensor.harbor_wind_speed
-wind_direction_entity: sensor.harbor_wind_direction
-rain_rate_entity: sensor.harbor_rain_rate
-rain_today_entity: sensor.harbor_rain_today
-pressure_entity: sensor.harbor_pressure
-uv_entity: sensor.harbor_uv
+location_name: Springfield
+weather_entity: weather.demo_station
+temperature_entity: sensor.demo_station_temperature
+humidity_entity: sensor.demo_station_humidity
+wind_speed_entity: sensor.demo_station_wind_speed
+wind_direction_entity: sensor.demo_station_wind_direction
+rain_rate_entity: sensor.demo_station_rain_rate
+rain_today_entity: sensor.demo_station_rain_today
+pressure_entity: sensor.demo_station_pressure
+uv_entity: sensor.demo_station_uv
+```
+
+### More YAML examples
+
+Weather entity only:
+
+```yaml
+type: custom:full-weather-dashboard-page-card
+weather_entity: weather.demo_station
+```
+
+Metric units, a five-day outlook, optional hero details, and a Home button:
+
+```yaml
+type: custom:full-weather-dashboard-page-card
+location_name: Springfield
+weather_entity: weather.demo_station
+unit_system: metric
+outlook_days: 5
+show_hero_summary_chips: true
+show_home_button: true
+home_navigation_path: /lovelace/home
 ```
 
 ## License

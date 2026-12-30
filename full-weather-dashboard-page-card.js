@@ -16,6 +16,7 @@ const RECORD_KEYS = ['year_temp_high_entity', 'year_temp_low_entity', 'year_swin
 const BOOL_DEFAULTS = {
   show_hero: true,
   show_hero_chips: true,
+  show_hero_summary_chips: false,
   show_thermal: true,
   show_wind: true,
   show_precipitation: true,
@@ -458,6 +459,34 @@ function hourlySvg(W, H, rows, liveTemp, metric, rainDec) {
         const fill = kind === 'hi' ? '#fdba74' : kind === 'lo' ? '#7dd3fc' : '#ffffff';
         return '<text x="' + cx.toFixed(1) + '" y="' + cand.yb.toFixed(1) + '" text-anchor="middle" fill="' + fill + '" font-size="' + fsTemp + '" font-weight="800" stroke="#0a1222" stroke-width="3" stroke-linejoin="round" paint-order="stroke">' + txt + '</text>';
       }
+      const step = fsTemp * 0.6;
+      const clearAbove = (yb) => {
+        const half = w / 2;
+        let cx = x;
+        if (cx - half < padL - 2) cx = padL - 2 + half;
+        if (cx + half > W - 2) cx = W - 2 - half;
+        const box = { x1: cx - half, x2: cx + half, y1: yb - fsTemp, y2: yb + 3 };
+        if (box.y1 < 1 || box.y2 > baseY - 1) return null;
+        if (occupied.some((o) => overlaps(o, box, 3))) return null;
+        if (tempObstacles.some((o) => overlaps(o, box, 2))) return null;
+        if (barsBoxes.some((o) => overlaps(o, box, 1))) return null;
+        if (curveBoxes.some((o) => overlaps(o, box, 1))) return null;
+        if (curveBoxesRef && overlaps(curveBoxesRef, box, 2)) return null;
+        return { cx, box };
+      };
+      let topLimit = y - 11 - 4 * step;
+      for (const o of barsBoxes) {
+        if (o.x2 >= x - w / 2 - 1 && o.x1 <= x + w / 2 + 1) topLimit = Math.min(topLimit, o.y1 - 6);
+      }
+      for (let yb = y - 11 - 5 * step; yb >= Math.max(fsTemp + 1, topLimit - 2 * step); yb -= step) {
+        const hit = clearAbove(yb);
+        if (!hit) continue;
+        occupied.push(hit.box);
+        tempObstacles.push(hit.box);
+        tempObstacles.push({ x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 });
+        const fill = kind === 'hi' ? '#fdba74' : kind === 'lo' ? '#7dd3fc' : '#ffffff';
+        return '<text x="' + hit.cx.toFixed(1) + '" y="' + yb.toFixed(1) + '" text-anchor="middle" fill="' + fill + '" font-size="' + fsTemp + '" font-weight="800" stroke="#0a1222" stroke-width="3" stroke-linejoin="round" paint-order="stroke">' + txt + '</text>';
+      }
       tempObstacles.push({ x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 });
       return '';
     };
@@ -857,11 +886,13 @@ const STYLE = `
     height: 100%;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto minmax(0, 306fr) minmax(0, 494fr) auto;
+    grid-template-rows: 66px minmax(0, 306fr) minmax(0, 494fr) 104px;
     gap: 10px;
+    padding: 6px 10px 10px;
+    box-sizing: border-box;
     overflow: hidden;
   }
-  .wrap.flow { height: auto; grid-template-rows: none; grid-auto-rows: auto; overflow: visible; }
+  .wrap.flow { height: auto; grid-template-rows: none; grid-auto-rows: auto; overflow: visible; padding: 6px 10px 12px; }
   .panel {
     background: linear-gradient(180deg, #0f192d 0%, #0b1322 100%);
     border: 1px solid rgba(148, 163, 184, 0.16);
@@ -878,7 +909,7 @@ const STYLE = `
   .p-sub { font-size: 14px; font-weight: 700; color: #38bdf8; letter-spacing: 0.3px; white-space: nowrap; flex-shrink: 0; }
   [data-eid] { cursor: pointer; }
 
-  .hero { flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 20px; min-height: 66px; gap: 12px; background: linear-gradient(90deg, #101d35 0%, #0c1527 65%, #0e192e 100%); overflow: visible; }
+  .hero { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 20px; min-height: 66px; gap: 12px; background: linear-gradient(90deg, #101d35 0%, #0c1527 65%, #0e192e 100%); overflow: visible; }
   .hero-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
   .hero-icon { display: flex; align-items: center; flex-shrink: 0; }
   .hero-temp { font-size: 42px; font-weight: 800; letter-spacing: -1px; color: #ffffff; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1051,7 +1082,11 @@ const STYLE = `
   .pn-atmo { padding: 12px 14px 14px; }
   .as-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; min-width: 0; flex: 0 0 auto; }
   .as-title { font-size: 16px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1; line-height: 1.25; white-space: nowrap; }
-  .as-trend { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; white-space: nowrap; flex-shrink: 0; }
+  .as-trend-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 14px; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .as-trend-pill svg { display: block; flex: 0 0 auto; }
+  .p-rate-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; flex: 0 0 auto; background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); color: #cbd5e1; letter-spacing: 0.2px; line-height: 1.15; }
+  .p-rate-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: 0 0 auto; }
+  .p-rate-pill.active { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.5); color: #e0f2fe; }
   .as-main { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 14px; align-items: center; flex: 1 1 auto; min-height: 0; }
   .as-gauge { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 0; }
   .as-gauge-svg { height: 100%; width: auto; max-height: 176px; display: block; }
@@ -1073,7 +1108,7 @@ const STYLE = `
   #p-fc-24h { padding: 16px 18px 14px; gap: 12px; }
   .hr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; flex: 0 0 auto; }
   .hr-title { font-size: 17px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1; white-space: nowrap; }
-  .hr-legend { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: 14.5px; font-weight: 600; color: #94a3b8; white-space: nowrap; }
+  .hr-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; font-size: 14.5px; font-weight: 600; color: #94a3b8; white-space: nowrap; padding: 4px 13px; border-radius: 999px; background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); line-height: 1.15; box-sizing: border-box; flex: 0 0 auto; min-height: 28px; margin-top: -1px; margin-bottom: -1px; }
   .hr-leg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .hr-leg-line { width: 18px; height: 3px; border-radius: 2px; background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.6); }
   .hr-leg-bar { width: 10px; height: 13px; border-radius: 3px; background: linear-gradient(180deg, rgba(56, 189, 248, 0.75), rgba(3, 105, 161, 0.35)); border: 1px solid rgba(56, 189, 248, 0.4); }
@@ -1103,6 +1138,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     this._lastFetch = 0;
     this._fetchedFor = '';
     this._fetching = false;
+    this._fetchToken = 0;
     this._rendered = false;
     this._lastSig = '';
     this._shellKey = '';
@@ -1268,6 +1304,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     if (!hass || !eid) return;
     this._fetching = true;
     this._fetchedFor = eid;
+    const token = ++this._fetchToken;
     const readList = (res) => {
       if (!res) return null;
       const bag = res.response || res.service_response || res;
@@ -1302,7 +1339,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       const attrFc = this._wAttr('forecast');
       if ((!h || !h.length) && Array.isArray(attrFc) && attrFc.length && attrFc[0] && attrFc[0].templow === undefined) h = attrFc;
       if ((!d || !d.length) && Array.isArray(attrFc) && attrFc.length && attrFc[0] && attrFc[0].templow !== undefined) d = attrFc;
-      if (this._config.weather_entity !== eid) return;
+      if (!this.isConnected || this._fetchToken !== token || this._config.weather_entity !== eid) return;
       if (Array.isArray(h) && h.length) this._forecasts.hourly = h;
       if (Array.isArray(d) && d.length) this._forecasts.daily = d;
       const ok = this._forecasts.hourly.length && this._forecasts.daily.length;
@@ -1311,9 +1348,9 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       this._fetching = false;
       this._renderForecasts(this._collect());
     } finally {
-      this._fetching = false;
-      if (this._rendered) this._renderForecasts(this._collect());
-      if (this._config.weather_entity && this._config.weather_entity !== eid) this._maybeFetch();
+      if (this._fetchToken === token) this._fetching = false;
+      if (this.isConnected && this._rendered && this._fetchToken === token) this._renderForecasts(this._collect());
+      if (this.isConnected && this._config.weather_entity && this._config.weather_entity !== eid) this._maybeFetch();
     }
   }
 
@@ -1664,7 +1701,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     const c = this._config;
     const ids = d.ids;
     const chips = [];
-    if (c.show_hero_chips) {
+    if (c.show_hero_chips && c.show_hero_summary_chips) {
       if (d.wind !== null && d.wind !== undefined) {
         chips.push('<span class="chip"' + this._eid(ids.wind) + '>' + WIND_SVG + '<span class="chip-k">Wind</span>' + fmtNum(d.wind, 1) + ' ' + d.wu + (d.card ? ' ' + esc(d.card) : '') + '</span>');
       }
@@ -1676,6 +1713,8 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       } else if (d.humidity !== null && d.humidity !== undefined) {
         chips.push('<span class="chip"' + this._eid(ids.humidity) + '><span class="chip-k">Humidity</span>' + Math.round(d.humidity) + '%</span>');
       }
+    }
+    if (c.show_hero_chips) {
       if (d.updated) {
         chips.push('<span class="chip"' + this._eid(ids.updated) + '><span class="dot green"></span>' + esc(d.updated.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) + '</span>');
       }
@@ -1694,7 +1733,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
       chips.push('<span class="chip home-btn" id="home-btn" role="button" tabindex="0" title="' + esc(c.home_button_label) + '">← ' + esc(c.home_button_label) + '</span>');
     }
     const meta = ['<span class="hero-cond"' + this._eid(ids.weather) + '>' + esc(condLabel(d.condition)) + '</span>'];
-    if (d.feels !== null && d.feels !== undefined) {
+    if (c.show_hero_summary_chips && d.feels !== null && d.feels !== undefined) {
       meta.push('<span class="hero-sep">·</span><span class="hero-loc"' + this._eid(ids.feels) + '>Feels ' + fmtNum(d.feels, 1) + d.tu + '</span>');
     }
     if (c.location_name) {
@@ -1841,11 +1880,17 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     el.innerHTML =
       '<div class="p-head">' +
         '<span class="p-title">Precipitation</span>' +
-        '<span class="p-sub"' + this._eid(ids.rainRate) + '>RATE ' + (d.rainRate !== null && d.rainRate !== undefined ? fmtNum(d.rainRate, d.rateDec) + ' ' + d.rru.toUpperCase() : '—') + '</span>' +
+        (() => {
+          const r = d.rainRate;
+          const dry = r !== null && r !== undefined && Number(fmtNum(r, d.rateDec)) === 0;
+          if (r === null || r === undefined) return '<span class="p-rate-pill"' + this._eid(ids.rainRate) + '><span class="dot"></span>RATE —</span>';
+          if (dry) return '<span class="p-rate-pill"' + this._eid(ids.rainRate) + '><span class="dot"></span>Dry</span>';
+          return '<span class="p-rate-pill active"' + this._eid(ids.rainRate) + '><span class="dot"></span>' + fmtNum(r, d.rateDec) + ' ' + d.rru + '</span>';
+        })() +
       '</div>' +
       '<div class="precip-top">' +
         '<div class="stat-box"' + this._eid(ids.today) + '><span class="sb-lbl">Today</span><span class="sb-val">' + amt(d.today) + '</span><span class="sb-sub">Since midnight</span></div>' +
-        '<div class="stat-box"' + this._eid(ids.yesterday) + '><span class="sb-lbl">Yesterday</span><span class="sb-val">' + amt(d.yesterday) + '</span><span class="sb-sub">Previous day</span></div>' +
+        '<div class="stat-box"' + this._eid(ids.yesterday) + '><span class="sb-lbl">Yesterday</span><span class="sb-val">' + amt(d.yesterday) + '</span><span class="sb-sub">24h total</span></div>' +
       '</div>' +
       '<div class="precip-bars">' +
         '<div class="m-row"' + this._eid(ids.month) + '>' +
@@ -1866,10 +1911,10 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     const trendRaw = String(d.trend || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
     let trend = null;
     if (trendRaw && trendRaw !== 'unknown' && trendRaw !== 'unavailable') {
-      if (/ris|increas|rising|\bup\b/.test(trendRaw)) trend = { label: 'Rising', color: '#34d399' };
-      else if (/fall|decreas|drop|\bdown\b/.test(trendRaw)) trend = { label: 'Falling', color: '#fb7185' };
-      else if (/stead|stable|unchang|constant/.test(trendRaw)) trend = { label: 'Steady', color: '#38bdf8' };
-      else trend = { label: trendRaw.replace(/\b\w/g, (m) => m.toUpperCase()), color: '#38bdf8' };
+      if (/ris|increas|rising|\bup\b/.test(trendRaw)) trend = { label: 'Rising', color: '#34d399', arrow: 'up' };
+      else if (/fall|decreas|drop|\bdown\b/.test(trendRaw)) trend = { label: 'Falling', color: '#fb7185', arrow: 'down' };
+      else if (/stead|stable|unchang|constant/.test(trendRaw)) trend = { label: 'Steady', color: '#38bdf8', arrow: 'flat' };
+      else trend = { label: trendRaw.replace(/\b\w/g, (m) => m.toUpperCase()), color: '#38bdf8', arrow: 'flat' };
     }
     const pCol = trend ? trend.color : '#38bdf8';
     const pFrac = slp !== null ? clamp((slp * 33.8638866667 - 980) / 70, 0, 1) : 0;
@@ -1899,7 +1944,7 @@ class FullWeatherDashboardPageCard extends HTMLElement {
     el.innerHTML =
       '<div class="as-head">' +
         '<div class="as-title">Atmosphere, Sky &amp; Solar</div>' +
-        (trend ? '<span class="as-trend"' + this._eid(ids.trend) + ' style="color:' + trend.color + '">' + esc(trend.label) + '</span>' : '') +
+        (trend ? '<span class="as-trend-pill"' + this._eid(ids.trend) + ' style="color:' + trend.color + ';background:' + trend.color + '24;border:1px solid ' + trend.color + '66">' + (() => { let p = 'M3 8h10M9.5 4.5 13 8l-3.5 3.5'; if (trend.arrow === 'up') p = 'M8 13V3M4.5 6.5 8 3l3.5 3.5'; if (trend.arrow === 'down') p = 'M8 3v10M4.5 9.5 8 13l3.5-3.5'; return '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="' + p + '" fill="none" stroke="' + trend.color + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; })() + '<span>' + esc(trend.label) + '</span></span>' : '') +
       '</div>' +
       '<div class="as-main">' +
         '<div class="as-gauge"' + this._eid(ids.pressure) + '>' +
@@ -2157,6 +2202,7 @@ const EDITOR_SECTIONS = [
     title: 'Hero &amp; Weather',
     toggle: ['show_hero', 'Show Hero Row'],
     extraToggle: ['show_hero_chips', 'Show Status Chips'],
+    extraToggle2: ['show_hero_summary_chips', 'Show Wind / Rain / UV / Feels'],
     fields: [
       ['weather_entity', 'Weather Entity (condition &amp; forecasts)', ['weather']],
       ['temperature_entity', 'Temperature', ['sensor']],
@@ -2286,7 +2332,7 @@ class FullWeatherDashboardPageCardEditor extends HTMLElement {
     this._rendered = true;
     const sections = EDITOR_SECTIONS.map((sec, idx) => {
       let body = '';
-      if (sec.toggle) body += '<div class="toggle-list">' + this._toggleRow(sec.toggle[0], sec.toggle[1]) + (sec.extraToggle ? this._toggleRow(sec.extraToggle[0], sec.extraToggle[1]) : '') + '</div>';
+      if (sec.toggle) body += '<div class="toggle-list">' + this._toggleRow(sec.toggle[0], sec.toggle[1]) + (sec.extraToggle ? this._toggleRow(sec.extraToggle[0], sec.extraToggle[1]) : '') + (sec.extraToggle2 ? this._toggleRow(sec.extraToggle2[0], sec.extraToggle2[1]) : '') + '</div>';
       if (sec.forecast) {
         body += '<div class="toggle-list">' + this._toggleRow('show_hourly', 'Show 24-Hour Temperature &amp; Rain') + this._toggleRow('show_outlook', 'Show Extended Outlook') + '</div>' +
           '<div class="fld"><label for="fw-days">Outlook Days</label><select id="fw-days" data-select="outlook_days">' +
